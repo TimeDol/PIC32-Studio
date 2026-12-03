@@ -1,0 +1,339 @@
+{
+  "name": "pic32-studio",
+  "displayName": "PIC32 Studio (PIC32MX795F512L · Harmony v2 · ETML-ES)",
+  "description": "IDE simplifié pour le PIC32MX795F512L : configurateur graphique compatible MPLAB Harmony v2 (BSP ETML-ES), compilation XC32 et programmation de la carte.",
+  "version": "1.0.0",
+  "publisher": "etml-es-student",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "PIC32",
+    "MPLAB",
+    "Harmony",
+    "XC32",
+    "microchip",
+    "PIC32MX795F512L"
+  ],
+  "icon": "media/icon.png",
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/*.X/nbproject/configurations.xml",
+    "workspaceContains:**/.pic32studio/project.json",
+    "workspaceContains:**/src/system_config/*/default.mhc",
+    "onView:pic32studio.project"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "pic32studio.build",
+        "title": "Compiler",
+        "category": "PIC32",
+        "icon": "$(play)"
+      },
+      {
+        "command": "pic32studio.rebuild",
+        "title": "Tout recompiler",
+        "category": "PIC32",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "pic32studio.clean",
+        "title": "Nettoyer",
+        "category": "PIC32",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "pic32studio.flash",
+        "title": "Programmer la carte (sans recompiler)",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.buildAndFlash",
+        "title": "Compiler et programmer la carte",
+        "category": "PIC32",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "pic32studio.openConfigurator",
+        "title": "Ouvrir le configurateur (Harmony)",
+        "category": "PIC32",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "pic32studio.generate",
+        "title": "Générer le code Harmony",
+        "category": "PIC32",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "pic32studio.newProject",
+        "title": "Nouveau projet",
+        "category": "PIC32",
+        "icon": "$(add)"
+      },
+      {
+        "command": "pic32studio.selectProgrammer",
+        "title": "Choisir le programmateur",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.showOutput",
+        "title": "Afficher la sortie",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.refresh",
+        "title": "Recharger le projet",
+        "category": "PIC32",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "pic32studio.openBackups",
+        "title": "Ouvrir le dossier des sauvegardes",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.updateIntellisense",
+        "title": "Mettre à jour IntelliSense",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.toolchainInfo",
+        "title": "Afficher les outils détectés (XC32, MPLAB X…)",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.addToBuild",
+        "title": "Ajouter à la compilation",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.excludeFromBuild",
+        "title": "Exclure de la compilation",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.createMplabProject",
+        "title": "Créer le projet MPLAB X (pour le débogage)",
+        "category": "PIC32"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pic32studio",
+          "title": "PIC32 Studio",
+          "icon": "media/chip.svg"
+        }
+      ]
+    },
+    "views": {
+      "pic32studio": [
+        {
+          "id": "pic32studio.project",
+          "name": "Projet PIC32",
+          "icon": "media/chip.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "pic32studio.project",
+        "contents": "Aucun projet PIC32 trouvé.\nOuvrez le dossier d'un TP (contenant « firmware »).\n[Ouvrir un dossier](command:vscode.openFolder)\n[Nouveau projet](command:pic32studio.newProject)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "pic32studio.build",
+          "when": "view == pic32studio.project && pic32studio.active",
+          "group": "navigation@1"
+        },
+        {
+          "command": "pic32studio.buildAndFlash",
+          "when": "view == pic32studio.project && pic32studio.active",
+          "group": "navigation@2"
+        },
+        {
+          "command": "pic32studio.openConfigurator",
+          "when": "view == pic32studio.project && pic32studio.active",
+          "group": "navigation@3"
+        },
+        {
+          "command": "pic32studio.refresh",
+          "when": "view == pic32studio.project",
+          "group": "navigation@4"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "pic32studio.build",
+          "when": "pic32studio.active && resourceLangId =~ /^(c|cpp)$/",
+          "group": "navigation@90"
+        },
+        {
+          "command": "pic32studio.buildAndFlash",
+          "when": "pic32studio.active && resourceLangId =~ /^(c|cpp)$/",
+          "group": "navigation@91"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "pic32studio.addToBuild",
+          "when": "view == pic32studio.project && viewItem == notInBuild",
+          "group": "inline"
+        },
+        {
+          "command": "pic32studio.excludeFromBuild",
+          "when": "view == pic32studio.project && viewItem == userFile"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "pic32studio.addToBuild",
+          "when": "false"
+        },
+        {
+          "command": "pic32studio.excludeFromBuild",
+          "when": "false"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "pic32studio.build",
+        "key": "f7",
+        "when": "pic32studio.active"
+      },
+      {
+        "command": "pic32studio.rebuild",
+        "key": "shift+f7",
+        "when": "pic32studio.active"
+      },
+      {
+        "command": "pic32studio.buildAndFlash",
+        "key": "f6",
+        "when": "pic32studio.active"
+      }
+    ],
+    "configuration": {
+      "title": "PIC32 Studio",
+      "properties": {
+        "pic32studio.harmonyPath": {
+          "type": "string",
+          "default": "C:/microchip/harmony/v2_06",
+          "description": "Dossier d'installation de MPLAB Harmony v2 (contient framework, bsp, utilities)."
+        },
+        "pic32studio.xc32Path": {
+          "type": "string",
+          "default": "",
+          "description": "Dossier de XC32 (ex. C:/Program Files/Microchip/xc32/v2.50). Vide = détection automatique (version du projet MPLAB X en priorité)."
+        },
+        "pic32studio.mplabxPath": {
+          "type": "string",
+          "default": "",
+          "description": "Dossier de MPLAB X (pour ipecmd, Java et les packs DFP). Vide = détection automatique."
+        },
+        "pic32studio.dfpPath": {
+          "type": "string",
+          "default": "",
+          "description": "Dossier du pack PIC32MX_DFP (option -mdfp). Vide = détection automatique."
+        },
+        "pic32studio.ipecmdPath": {
+          "type": "string",
+          "default": "",
+          "description": "Chemin de ipecmd.exe (MPLAB IPE). Vide = détection automatique."
+        },
+        "pic32studio.programmer": {
+          "type": "string",
+          "default": "",
+          "enum": [
+            "",
+            "PK3",
+            "PK4",
+            "PK5",
+            "ICD3",
+            "ICD4",
+            "ICD5",
+            "SNAP",
+            "PKOB",
+            "RICE"
+          ],
+          "enumDescriptions": [
+            "Celui du projet MPLAB X, sinon demander",
+            "PICkit 3",
+            "PICkit 4",
+            "PICkit 5",
+            "MPLAB ICD 3",
+            "MPLAB ICD 4",
+            "MPLAB ICD 5",
+            "MPLAB Snap",
+            "PICkit On Board",
+            "MPLAB REAL ICE"
+          ],
+          "description": "Programmateur utilisé par ipecmd."
+        },
+        "pic32studio.powerTargetFromTool": {
+          "type": "boolean",
+          "default": false,
+          "description": "Alimenter la carte par le programmateur (option -W d'ipecmd). Laisser désactivé si la carte a sa propre alimentation."
+        },
+        "pic32studio.targetVoltage": {
+          "type": "string",
+          "default": "3.3",
+          "description": "Tension fournie par le programmateur si l'option précédente est activée."
+        },
+        "pic32studio.saveBeforeBuild": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enregistrer tous les fichiers avant de compiler."
+        },
+        "pic32studio.parallelJobs": {
+          "type": "number",
+          "default": 0,
+          "description": "Nombre de compilations en parallèle (0 = nombre de cœurs)."
+        },
+        "pic32studio.updateMplabProject": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ajouter les nouveaux fichiers générés au projet MPLAB X (nbproject/configurations.xml) pour pouvoir encore déboguer avec MPLAB X."
+        },
+        "pic32studio.codegenEngine": {
+          "type": "string",
+          "default": "builtin",
+          "enum": [
+            "builtin",
+            "java"
+          ],
+          "enumDescriptions": [
+            "Moteur FreeMarker intégré (aucune dépendance)",
+            "Vrai FreeMarker de MHC via Java (utilities/mhc/lib/freemarker.jar)"
+          ],
+          "description": "Moteur utilisé pour rendre les templates Harmony."
+        },
+        "pic32studio.javaPath": {
+          "type": "string",
+          "default": "",
+          "description": "java.exe pour le moteur 'java' (vide = Java livré avec MPLAB X)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --target=node18 --external:vscode --outfile=dist/extension.js --minify-whitespace",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "1.85",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

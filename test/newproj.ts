@@ -1,0 +1,17 @@
+import * as fs from 'fs';
+import { Pic32Project } from '../src/project';
+import { loadConfig, generateAndWrite } from '../src/codegenCore';
+import { readText, writeText } from '../src/util';
+const H = '/mnt/user-data/uploads/v2_06';
+const fw = '/tmp/newproj/TP9_Test/firmware';
+fs.rmSync('/tmp/newproj', { recursive: true, force: true });
+writeText(`${fw}/TP9_Test.hconfig`, readText(`${H}/utilities/mhc/config/harmony.hconfig`)!);
+writeText(`${fw}/src/system_config/default/default.mhc`, readText(`${H}/bsp/pic32mx_skes/config/default.mhc`)!);
+writeText(`${fw}/.pic32studio/project.json`, JSON.stringify({ name: 'TP9_Test' }));
+const p = new Pic32Project(fw, H);
+console.log('H', p.harmonyRoot, 'name', p.name);
+const cfg = loadConfig(p);
+const { report, gen } = generateAndWrite(cfg);
+console.log('created', report.created);
+console.log('mhcSaved', report.mhcSaved, 'warnings', report.warnings.filter(w => !/net\//.test(w)));
+console.log('harmonySources', gen.harmonySources.map(s => s.replace(H, '')));
