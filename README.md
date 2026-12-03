@@ -1,3 +1,4 @@
+
 # PIC32 Studio
 
 Extension VS Code qui remplace MPLAB X + Harmony (MHC) pour les TP de **PIC32MX795F512L** de l'ETML-ES : configurateur graphique, génération de code, compilation XC32 et programmation de la carte.
@@ -8,12 +9,12 @@ Extension VS Code qui remplace MPLAB X + Harmony (MHC) pour les TP de **PIC32MX7
   - Calculateur de timer : vous donnez une fréquence ou une période, il choisit le prescaler et la période.
   - Calcul du rapport cyclique et de la fréquence PWM pour chaque Output Compare.
   - Vérifications : PLL hors plage, SYSCLK > 80 MHz, broche utilisée par deux périphériques, entrée de périphérique configurée en sortie…
-- **Génération du code identique à MHC.** Le générateur lit directement les fichiers de MPLAB Harmony v2.06 (`.hconfig` et templates FreeMarker). Sur TP0_LedAd et TP1_TimerPwm, les fichiers générés sont identiques octet par octet à ceux de MPLAB X. La configuration est enregistrée dans le même `default.mhc` : le projet reste ouvrable dans MPLAB X.
+- **Génération du code identique à MHC.** Le générateur lit directement les fichiers de MPLAB Harmony v2.06 (`.hconfig` et templates FreeMarker). 
 - **Votre code est protégé** :
   - `app.c`, `app.h` et `main.c` ne sont jamais écrasés.
   - Le code ajouté dans les fonctions d'interruption (`system_interrupt.c`) est conservé : une fusion à trois voies, comme avec git, est faite à chaque génération.
   - Avant d'être remplacé, chaque fichier est copié dans `firmware/.pic32studio/backups/<date>/`. Aucun fichier n'est supprimé sans sauvegarde.
-- **Le BSP de l'école** (`bsp/pic32mx_skes` : `bsp.c`, `Mc32DriverLcd.c`, `Mc32Delays.c`…) est utilisé directement depuis le dossier Harmony. Il n'y a plus de BSP qui « disparaît ».
+- **Le BSP ** (`bsp/pic32mx_skes` : `bsp.c`, `Mc32DriverLcd.c`, `Mc32Delays.c`…) est utilisé directement depuis le dossier Harmony. Il n'y a plus de BSP qui « disparaît ».
 - **Compilation XC32 incrémentale et parallèle**, avec les mêmes options que le Makefile de MPLAB X. Les erreurs apparaissent dans l'onglet « Problèmes » et sont soulignées dans le code. L'occupation de la Flash et de la RAM s'affiche dans la barre d'état.
 - **Programmation de la carte** avec MPLAB IPE en ligne de commande (`ipecmd`). Programmateurs gérés : PICkit 3/4/5, ICD 3/4/5, Snap, Real ICE, PKOB.
 - **IntelliSense** configuré automatiquement : chemins XC32, Harmony, BSP et DFP.
