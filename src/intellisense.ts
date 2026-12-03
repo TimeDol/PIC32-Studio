@@ -9,8 +9,11 @@ export function intellisenseConfig(p: Pic32Project, gen: GenCache, tc: Toolchain
   const inc = p.includeDirs(gen);
   if (tc.xc32Bin) {
     const root = posix(path.dirname(tc.xc32Bin));
-    for (const d of [`${root}/pic32mx/include`, `${root}/pic32mx/include/lega-c`]) if (exists(d)) inc.push(d);
-    for (const v of listDirs(`${root}/lib/gcc/pic32mx`)) { const d = `${root}/lib/gcc/pic32mx/${v}/include`; if (exists(d)) inc.push(d); }
+    // XC32 ≤ v4 : pic32mx/include ; XC32 v5/v6 : pic32m/include
+    for (const t of ['pic32mx', 'pic32m']) {
+      for (const d of [`${root}/${t}/include`, `${root}/${t}/include/lega-c`]) if (exists(d)) inc.push(d);
+      for (const v of listDirs(`${root}/lib/gcc/${t}`)) { const d = `${root}/lib/gcc/${t}/${v}/include`; if (exists(d)) inc.push(d); }
+    }
   }
   if (tc.dfp) for (const d of [`${tc.dfp}/include`, `${tc.dfp}/xc32/include`]) if (exists(d)) inc.push(d);
   const dev = p.device.replace(/^PIC/i, '');

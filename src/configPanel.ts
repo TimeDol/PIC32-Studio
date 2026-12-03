@@ -35,6 +35,8 @@ export class ConfigPanel {
       warn: msg => { vscode.window.showWarningMessage(msg); },
       generate: onGenerate,
       openFile: abs => { vscode.window.showTextDocument(vscode.Uri.file(abs)); },
+      notify: msg => { vscode.window.showInformationMessage(msg); },
+      syncMplab: () => vscode.workspace.getConfiguration('pic32studio').get<boolean>('updateMplabProject', true),
     });
     this.panel.iconPath = vscode.Uri.file(path.join(ctx.extensionPath, 'media', 'chip.svg'));
     this.panel.webview.html = this.html();

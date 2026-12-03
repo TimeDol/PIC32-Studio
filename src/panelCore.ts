@@ -1,5 +1,6 @@
 /* Logique du configurateur indépendante de VS Code (réutilisée par les tests). */
-import { LoadedConfig, loadConfig, applyDerived } from './codegenCore';
+import { LoadedConfig, loadConfig, applyDerived, bspConfigs, bspImportStatus, importBsp } from './codegenCore';
+import { COMPILER_OPTIONS, ccFlags, ldFlags, defaultValues } from './compilerOptions';
 import { PAGES, exportPage, summary, pinsData, clockData, interruptsData, lookupConfig } from './configModel';
 import { pinStateToSymbols, timerFor, PinState } from './device';
 
@@ -10,6 +11,8 @@ export interface PanelHost {
   warn(msg: string): void;
   generate(cfg: LoadedConfig): Promise<void>;
   openFile(abs: string): void;
+  syncMplab?(): boolean;
+  notify?(msg: string): void;      // écrire les options XC32 dans le projet MPLAB X (réglage updateMplabProject)
 }
 
 export class PanelCore {
@@ -29,6 +32,7 @@ export class PanelCore {
       case 'clock': data = clockData(cfg); break;
       case 'pins': data = pinsData(cfg); break;
       case 'int': data = { rows: interruptsData(cfg) }; break;
+      case 'xc32': data = this.compilerData(); break;
       default: {
         const pg = PAGES.find(p => p.id === this.page);
         if (pg) data = { nodes: exportPage(cfg, pg.path, this.filter || undefined) };
@@ -36,9 +40,30 @@ export class PanelCore {
         if (this.page === 'oc') data.timers = this.timerTable();
       }
     }
+    if (this.page === 'pins' || this.page === 'bsp') data.bsp = this.bspData();
     return { type: 'state', page: this.page, dirty: this.dirty, summary: sum, pages: PAGES.map(p => ({ id: p.id, title: p.title, icon: p.icon })), data };
   }
   refresh() { this.host.post(this.state()); }
+
+  private bspData() {
+    const configs = bspConfigs(this.cfg.project);
+    return { configs: configs.map(c => ({ ...c, status: bspImportStatus(this.cfg, c.file) })) };
+  }
+
+  private compilerData() {
+    const p = this.cfg.project;
+    const values = p.compilerOptions();
+    const cc = ccFlags(values), ld = ldFlags(values);
+    const target = p.compilerTarget(this.host.syncMplab?.() ?? true);
+    return {
+      options: COMPILER_OPTIONS, values, defaults: defaultValues(), target,
+      where: target === 'mplab' ? `${p.mplab!.name}.X/nbproject/configurations.xml (partagé avec MPLAB X)` : '.pic32studio/project.json',
+      preview: {
+        cc: ['xc32-gcc', ...cc.pre, '-c', '…', ...p.defines().map(d => '-D' + d), ...cc.post].join(' '),
+        ld: ['xc32-gcc', ...ld.driver, '-o', '….elf', '-Wl,' + ld.wl.join(',')].join(' '),
+      },
+    };
+  }
 
   private timerTable() {
     const g = (n: string) => this.cfg.model.get(n);
@@ -84,10 +109,32 @@ export class PanelCore {
         if (c) this.host.info(`${c.prompt} (${c.name})`, c.help || 'Pas d’aide disponible pour ce réglage.');
         return;
       }
+      case 'setCompiler': {
+        const p = this.cfg.project;
+        const v = p.compilerOptions(); v[m.id] = String(m.value ?? '');
+        p.saveCompilerOptions(v, this.host.syncMplab?.() ?? true);
+        break;
+      }
+      case 'resetCompiler': {
+        if (!(await this.host.confirm('Remettre toutes les options du compilateur XC32 à leurs valeurs par défaut ?', 'Réinitialiser'))) break;
+        this.cfg.project.saveCompilerOptions(defaultValues(), this.host.syncMplab?.() ?? true);
+        break;
+      }
+      case 'bspImport': {
+        const c = bspConfigs(this.cfg.project).find(x => x.file === m.file);
+        if (!c) break;
+        const what = m.mode === 'all' ? 'toute la configuration' : 'la configuration des broches';
+        if (!(await this.host.confirm(`Importer ${what} de « ${c.label} » ?\nLes réglages actuels correspondants seront remplacés (vous pourrez annuler avant de générer).`, 'Importer'))) break;
+        const n = importBsp(this.cfg, c.file, m.mode === 'all' ? 'all' : 'pins');
+        (this.host.notify || this.host.warn)(n ? `${n} réglage(s) importé(s) depuis le BSP. Cliquez sur « Générer le code » pour les appliquer.` : 'La configuration du projet correspond déjà au BSP.');
+        break;
+      }
       case 'openFile': this.host.openFile(this.cfg.project.abs(m.path)); return;
     }
     this.refresh();
   }
+
+  showPage(page: string) { this.page = page; this.filter = ''; this.refresh(); }
 
   reloadFromDisk() { if (!this.dirty) { this.cfg = loadConfig(this.cfg.project); this.refresh(); } }
 }

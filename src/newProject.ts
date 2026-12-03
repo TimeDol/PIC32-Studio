@@ -28,7 +28,7 @@ export async function createNewProject(ctx: vscode.ExtensionContext, output: vsc
   let mhc = readText(`${H}/bsp/pic32mx_skes/config/default.mhc`) || '';
   mhc = mhc.replace(/#\s+Project name:.*$/m, `#     Project name:    ${name}`);
   writeText(`${fw}/src/system_config/default/default.mhc`, mhc);
-  writeText(`${fw}/${STUDIO_DIR}/project.json`, JSON.stringify({ name, configuration: 'default', device: 'PIC32MX795F512L' }, null, 2));
+  writeText(`${fw}/${STUDIO_DIR}/project.json`, JSON.stringify({ name, configuration: 'default', device: 'PIC32MX795F512L', compiler: { 'C32/optimization-level': '-O1' } }, null, 2));
   writeText(`${fw}/.gitignore`, `${STUDIO_DIR}/build/\n${STUDIO_DIR}/backups/\n`);
   const p = new Pic32Project(fw, H);
   const cfg = loadConfig(p);

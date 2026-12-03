@@ -270,6 +270,9 @@ export function activate(ctx: vscode.ExtensionContext) {
   reg('pic32studio.buildAndFlash', () => runFlash(true));
   reg('pic32studio.generate', () => runGenerate(ConfigPanel.current?.cfg));
   reg('pic32studio.openConfigurator', () => ConfigPanel.show(ctx, requireProject(), c => runGenerate(c)));
+  const openAt = async (page: string) => { const pn = await ConfigPanel.show(ctx, requireProject(), c => runGenerate(c)); pn?.core.showPage(page); };
+  reg('pic32studio.compilerOptions', () => openAt('xc32'));
+  reg('pic32studio.importBsp', () => openAt('pins'));
   reg('pic32studio.selectProgrammer', chooseProgrammer);
   reg('pic32studio.showOutput', () => output.show());
   reg('pic32studio.refresh', () => { refreshProject(); });

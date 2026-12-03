@@ -43,7 +43,27 @@ Extension VS Code qui remplace MPLAB X + Harmony (MHC) pour les TP de **PIC32MX7
 | Générer le code | bouton « Générer le code » du configurateur |
 | Nouveau projet (basé sur le BSP ETML-ES) | « PIC32 : Nouveau projet » |
 | Créer un projet MPLAB X pour un nouveau projet | « PIC32 : Créer le projet MPLAB X (pour le débogage) » |
+| Options du compilateur XC32 | page « Compilateur XC32 » du configurateur, ou « PIC32 : Options du compilateur XC32 » |
+| Importer les broches du BSP | page « Broches » ou « BSP » du configurateur, ou « PIC32 : Importer la configuration des broches du BSP » |
 | Outils détectés | « PIC32 : Afficher les outils détectés » |
+
+### Options du compilateur XC32
+
+La page **Compilateur XC32** reprend les options de MPLAB X (*Project Properties → xc32-gcc / xc32-ld*) : niveau d'optimisation (0, -O1, -O2, -O3, -Os), avertissements (-Wall, -Werror, -pedantic, et des options GCC supplémentaires comme -Wextra), informations de débogage, sections par fonction, MIPS16, LTO, macros, tas et pile, options de l'éditeur de liens.
+
+- Si le projet a un projet MPLAB X (`Nom.X`), les options sont lues et écrites **directement dans `nbproject/configurations.xml`**, avec les mêmes clés que MPLAB X. Un réglage changé dans VS Code est donc visible dans MPLAB X, et inversement. Fermez le projet dans MPLAB X avant de changer les options dans VS Code, sinon MPLAB X peut réécrire l'ancien fichier.
+- Sans projet MPLAB X, elles sont enregistrées dans `.pic32studio/project.json`. « Créer le projet MPLAB X » les recopie ensuite dans le nouveau projet.
+- Un changement d'option recompile automatiquement les fichiers concernés.
+- Selon la version et la licence de XC32, -O2/-O3/-Os peuvent être réservés à la version PRO : le compilateur l'indique par un avertissement.
+
+### Importer les broches du BSP
+
+Comme le bouton **Import** de MHC (*BSP Configuration → Custom Board Configurations*), les pages **Broches** et **BSP** proposent « Default Configuration for PIC32MX Starter Kit ETML-ES » :
+
+- **Importer les broches** : noms, direction, état initial, pull-up, mode analogique/numérique de toutes les broches, tels que définis par le BSP de l'école.
+- **Importer toute la configuration** : toute la configuration par défaut de la carte (horloge, bits de configuration, drivers, broches). Le nom de l'application est conservé.
+
+Un bandeau orange s'affiche si les noms de broches du BSP (LED, boutons, LCD…) manquent dans le projet. L'import ne modifie que la configuration en mémoire : vérifiez, puis cliquez sur **Générer le code** (ou **Annuler**).
 
 ### Ajouter un fichier `.c`
 
@@ -54,11 +74,11 @@ Créez-le dans `firmware/src`. À la compilation suivante, l'extension signale q
 | Réglage | Rôle |
 |---|---|
 | `pic32studio.harmonyPath` | Dossier Harmony (défaut `C:/microchip/harmony/v2_06`) |
-| `pic32studio.xc32Path`, `mplabxPath`, `dfpPath`, `ipecmdPath` | Chemins des outils. Vide = détection automatique ; la version du projet MPLAB X est prise en priorité. |
+| `pic32studio.xc32Path`, `mplabxPath`, `dfpPath`, `ipecmdPath` | Chemins des outils. Vide = détection automatique dans `Program Files\Microchip` de tous les disques (C:, E:…) ; la version du projet MPLAB X est prise en priorité. |
 | `pic32studio.programmer` | Programmateur (PK3, PK4, SNAP…). Vide = celui du projet MPLAB X, sinon il est demandé. |
 | `pic32studio.powerTargetFromTool` | Alimenter la carte par le programmateur (désactivé par défaut) |
 | `pic32studio.codegenEngine` | `builtin` (défaut) ou `java` : `java` utilise le vrai FreeMarker de MHC (`utilities/mhc/lib/freemarker.jar`) avec le Java de MPLAB X |
-| `pic32studio.updateMplabProject` | Garder `configurations.xml` à jour (défaut : oui) |
+| `pic32studio.updateMplabProject` | Garder `configurations.xml` à jour (fichiers ajoutés, options XC32) (défaut : oui) |
 
 ## Fichiers créés par l'extension
 

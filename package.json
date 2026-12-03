@@ -2,7 +2,7 @@
   "name": "pic32-studio",
   "displayName": "PIC32 Studio (PIC32MX795F512L · Harmony v2 · ETML-ES)",
   "description": "IDE simplifié pour le PIC32MX795F512L : configurateur graphique compatible MPLAB Harmony v2 (BSP ETML-ES), compilation XC32 et programmation de la carte.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "etml-es-student",
   "license": "MIT",
   "engines": {
@@ -101,6 +101,17 @@
       {
         "command": "pic32studio.updateIntellisense",
         "title": "Mettre à jour IntelliSense",
+        "category": "PIC32"
+      },
+      {
+        "command": "pic32studio.compilerOptions",
+        "title": "Options du compilateur XC32",
+        "category": "PIC32",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "pic32studio.importBsp",
+        "title": "Importer la configuration des broches du BSP",
         "category": "PIC32"
       },
       {

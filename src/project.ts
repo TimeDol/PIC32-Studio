@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { exists, isDir, listDirs, posix, readText, walkFiles, writeText } from './util';
 import { MplabProject, readMplabProject } from './mplabx';
+import { CompilerValues, defaultValues, macros, readMplabValues, writeMplabValues } from './compilerOptions';
 
 export interface ProjectSettings {
   name?: string;
@@ -13,7 +14,8 @@ export interface ProjectSettings {
   ignoredNew?: string[];      // fichiers .c volontairement hors build
   includeDirs?: string[];
   defines?: string[];
-  optimization?: string;
+  optimization?: string;     // ancien réglage (remplacé par compiler)
+  compiler?: CompilerValues;  // options XC32 (projet sans MPLAB X, ou si la synchro MPLAB X est désactivée)
 }
 
 export interface GenCache {
@@ -151,6 +153,28 @@ export class Pic32Project {
     return out;
   }
 
-  defines(): string[] { return [...(this.mplab?.defines || []), ...(this.settings.defines || [])]; }
-  optimization(): string { return this.settings.optimization ?? this.mplab?.optimization ?? ''; }
+  /** Options XC32 effectives : défauts < configurations.xml (relu à chaque fois) < project.json. */
+  compilerOptions(): CompilerValues {
+    const v = defaultValues();
+    if (this.mplab) Object.assign(v, readMplabValues(this.mplab.xDir));
+    if (this.settings.optimization !== undefined) v['C32/optimization-level'] = this.settings.optimization;
+    Object.assign(v, this.settings.compiler || {});
+    return v;
+  }
+  /** Où sont enregistrées les options : dans le projet MPLAB X (partagées avec MPLAB X) ou dans project.json. */
+  compilerTarget(syncMplab = true): 'mplab' | 'json' { return this.mplab && syncMplab ? 'mplab' : 'json'; }
+  saveCompilerOptions(values: CompilerValues, syncMplab = true) {
+    if (this.compilerTarget(syncMplab) === 'mplab') {
+      writeMplabValues(this.mplab!.xDir, values);
+      delete this.settings.compiler; delete this.settings.optimization;
+    } else {
+      const d = defaultValues();
+      this.settings.compiler = Object.fromEntries(Object.entries(values).filter(([k, x]) => d[k] !== x));
+      delete this.settings.optimization;
+    }
+    this.saveSettings();
+  }
+
+  defines(): string[] { return [...new Set([...macros(this.compilerOptions()), ...(this.settings.defines || [])])]; }
+  optimization(): string { return this.compilerOptions()['C32/optimization-level'] || ''; }
 }

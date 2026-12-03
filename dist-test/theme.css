@@ -1,0 +1,3 @@
+:root { --vscode-font-family: "Segoe UI", "DejaVu Sans", sans-serif; --vscode-font-size: 13px; --vscode-editor-background: #1e1e1e; --vscode-editor-foreground: #cccccc;
+ --vscode-sideBar-background: #252526; --vscode-panel-border: #3c3c3c; --vscode-input-background: #3c3c3c; --vscode-input-foreground: #cccccc; --vscode-button-background: #0e639c;
+ --vscode-button-foreground: #ffffff; --vscode-list-activeSelectionBackground: #04395e; --vscode-descriptionForeground: #9d9d9d; --vscode-textLink-foreground: #3794ff; --vscode-editor-font-family: "DejaVu Sans Mono", monospace; }

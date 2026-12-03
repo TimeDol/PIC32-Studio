@@ -7,6 +7,7 @@ import { spawn } from 'child_process';
 import { Pic32Project, GenCache } from './project';
 import { Toolchain } from './toolchain';
 import { exists, mtime, posix, readText, writeText } from './util';
+import { ccFlags, ldFlags } from './compilerOptions';
 
 export interface BuildDiagnostic { file?: string; line?: number; col?: number; severity: 'error' | 'warning' | 'note'; message: string }
 export interface MemoryUsage { flashUsed: number; flashTotal: number; ramUsed: number; ramTotal: number }
@@ -18,6 +19,7 @@ export interface BuildResult {
 export interface BuildOptions {
   project: Pic32Project; gen: GenCache; tc: Toolchain;
   rebuild?: boolean; jobs?: number; debug?: boolean;
+  options?: Record<string, string>;   // options XC32 (sinon lues dans le projet)
   log: (line: string) => void;
   isCancelled?: () => boolean;
 }
@@ -86,23 +88,26 @@ export function compilerCommand(o: BuildOptions, src: string, obj: string, inclu
   const v = Number((tc.xc32Version || 'v2.50').replace(/[^\d.]/g, '').split('.')[0]) || 2;
   const isCpp = /\.cpp$/i.test(src); const isAsm = /\.s$/i.test(src);
   const cmd = path.join(tc.xc32Bin || '', exe(isCpp ? 'xc32-g++' : 'xc32-gcc'));
-  const args: string[] = [];
-  if (o.debug) args.push('-g', '-D__DEBUG', '-fframe-base-loclist'); else args.push('-g');
+  const opts = o.options || project.compilerOptions();
+  const f = ccFlags(opts, isAsm);
+  const args: string[] = [...f.pre.filter(a => a === '-g')];
+  if (o.debug) { if (!args.includes('-g')) args.push('-g'); args.push('-D__DEBUG', '-fframe-base-loclist'); }
   args.push('-x', isAsm ? 'assembler-with-cpp' : isCpp ? 'c++' : 'c', '-c', `-mprocessor=${proc}`);
-  if (!isAsm) args.push('-ffunction-sections');
-  const opt = project.optimization(); if (opt) args.push(opt);
+  args.push(...f.pre.filter(a => a !== '-g'));
   for (const i of includes) args.push(`-I${i}`);
-  args.push('-Wall', '-MP', '-MMD', '-MF', obj.replace(/\.o$/, '.o.d'), '-o', obj, src);
+  args.push('-MP', '-MMD', '-MF', obj.replace(/\.o$/, '.o.d'), '-o', obj, src);
   args.push(`-DXPRJ_${project.configuration}=${project.configuration}`);
   for (const d of project.defines()) args.push(`-D${d}`);
   if (v < 3) args.push('-no-legacy-libc');
   if (tc.dfp) args.push(`-mdfp=${tc.dfp}`);
+  args.push(...f.post);
   return { cmd, args };
 }
 
 export async function build(o: BuildOptions): Promise<BuildResult> {
   const t0 = Date.now();
   const { project, gen, tc, log } = o;
+  if (!o.options) o = { ...o, options: project.compilerOptions() };
   const res: BuildResult = { ok: false, diagnostics: [], compiled: 0, total: 0, durationMs: 0, notInBuild: [] };
   if (!tc.xc32Bin) { res.diagnostics.push({ severity: 'error', message: 'Compilateur XC32 introuvable. Réglez "pic32studio.xc32Path".' }); return res; }
   const { sources, notInBuild } = project.buildSources(gen);
@@ -162,14 +167,12 @@ export async function build(o: BuildOptions): Promise<BuildResult> {
   const ldNeeded = !exists(elf) || res.compiled > 0 || objs.some(f => mtime(f) > mtime(elf)) || libs.some(l => mtime(l) > mtime(elf));
   const v = Number((tc.xc32Version || 'v2.50').replace(/[^\d.]/g, '').split('.')[0]) || 2;
   if (ldNeeded) {
-    const heap = project.mplab?.heapSize || '0';
-    const stack = project.mplab?.stackSize;
-    const wl = [`--defsym=__MPLAB_BUILD=1`, `--defsym=_min_heap_size=${heap || 0}`];
-    if (stack) wl.push(`--defsym=_min_stack_size=${stack}`);
+    const lo = ldFlags(o.options || project.compilerOptions());
+    const wl = [`--defsym=__MPLAB_BUILD=1`];
     if (o.debug) wl.push('--defsym=__MPLAB_DEBUG=1', '--defsym=__DEBUG=1', '-D=__DEBUG_D');
-    wl.push('--gc-sections', '--no-code-in-dinit', '--no-dinit-in-serial-mem', `-Map=${map}`, '--memorysummary', memxml);
-    const args = [`-mprocessor=${proc}`];
-    if (o.debug) args.push('-g');
+    wl.push(...lo.wl, '--no-code-in-dinit', '--no-dinit-in-serial-mem', `-Map=${map}`, '--memorysummary', memxml);
+    const args = [`-mprocessor=${proc}`, ...lo.driver];
+    if (o.debug && !args.includes('-g')) args.push('-g');
     args.push('-o', elf, ...objs, ...libs, `-DXPRJ_${project.configuration}=${project.configuration}`);
     if (v < 3) args.push('-no-legacy-libc');
     args.push('-Wl,' + wl.join(','));

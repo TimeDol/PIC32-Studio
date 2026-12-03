@@ -40,6 +40,7 @@ export class ProjectTree implements vscode.TreeDataProvider<Node> {
       action('Compiler et programmer', 'pic32studio.buildAndFlash', 'zap', 'F6'),
       action('Configurateur (Harmony)', 'pic32studio.openConfigurator', 'settings-gear'),
       action('Générer le code', 'pic32studio.generate', 'sync'),
+      action('Options du compilateur XC32', 'pic32studio.compilerOptions', 'tools', `${p.optimization() || '-O0'}${p.compilerOptions()['C32/additional-warnings'] === 'true' ? ' -Wall' : ''}`),
       action('Tout recompiler', 'pic32studio.rebuild', 'refresh'),
       action('Nettoyer', 'pic32studio.clean', 'trash'),
       action('Programmateur…', 'pic32studio.selectProgrammer', 'plug', vscode.workspace.getConfiguration('pic32studio').get<string>('programmer') || p.mplab?.programmer || ''),

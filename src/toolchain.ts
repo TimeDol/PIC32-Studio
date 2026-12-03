@@ -16,8 +16,14 @@ const isWin = process.platform === 'win32';
 const exe = (n: string) => isWin ? n + '.exe' : n;
 
 function programFilesRoots(): string[] {
-  const r = [process.env['ProgramFiles'], process.env['ProgramFiles(x86)'], 'C:/Program Files', 'C:/Program Files (x86)', '/opt'];
-  return [...new Set(r.filter(Boolean).map(p => posix(p!)))];
+  const r = [process.env['ProgramFiles'], process.env['ProgramFiles(x86)'], 'C:/Program Files', 'C:/Program Files (x86)'];
+  // XC32 / MPLAB X peuvent être installés sur un autre disque (ex. E:\Program Files\Microchip)
+  if (isWin) for (const L of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+    if (!exists(`${L}:/`)) continue;
+    r.push(`${L}:/Program Files`, `${L}:/Program Files (x86)`, `${L}:`);
+  }
+  r.push('/opt');
+  return [...new Set(r.filter(Boolean).map(p => posix(p!)))].filter(p => exists(p + '/Microchip') || p === '/opt');
 }
 
 export interface ToolchainHints { xc32Path?: string; mplabxPath?: string; dfpPath?: string; xc32Version?: string; dfpVersion?: string }

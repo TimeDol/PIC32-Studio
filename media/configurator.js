@@ -108,7 +108,7 @@
 
   /* ------------------------------------------------------------ squelette */
   const NAV = [
-    { sect: 'Projet' }, { id: 'home', title: 'Vue d’ensemble', ico: '⌂' }, { id: 'clock', title: 'Horloge', ico: '◷' }, { id: 'pins', title: 'Broches', ico: '⌗' }, { id: 'int', title: 'Interruptions', ico: '⚡' },
+    { sect: 'Projet' }, { id: 'home', title: 'Vue d’ensemble', ico: '⌂' }, { id: 'clock', title: 'Horloge', ico: '◷' }, { id: 'pins', title: 'Broches', ico: '⌗' }, { id: 'int', title: 'Interruptions', ico: '⚡' }, { id: 'xc32', title: 'Compilateur XC32', ico: '⚒' },
     { sect: 'Périphériques' }, { id: 'tmr', ico: '⏱' }, { id: 'oc', ico: '∿' }, { id: 'ic', ico: '◉' }, { id: 'adc', ico: '◢' }, { id: 'usart', ico: '⇄' }, { id: 'spi', ico: '⇆' }, { id: 'i2c', ico: '⇋' },
     { sect: 'Système' }, { id: 'sys', ico: '⚙' }, { id: 'devcfg', ico: '☰' }, { id: 'bsp', ico: '▣' }, { id: 'all', ico: '≡' },
   ];
@@ -151,6 +151,7 @@
       case 'clock': return clockPage();
       case 'pins': return pinsPage();
       case 'int': return intPage();
+      case 'xc32': return compilerPage();
       default: return genericPage();
     }
   }
@@ -301,6 +302,7 @@
     return [
       h('h1', null, 'Broches'),
       h('p', { class: 'lead' }, 'Configuration initiale des ports (TRIS, LAT, ODC, AD1PCFG, CNPUE). Les noms correspondent à ceux du BSP de l’école. Les broches utilisées par un périphérique activé sont en orange.'),
+      bspBanner(d.bsp),
       d.warnings.length ? h('div', { class: 'card', style: 'margin-bottom:12px' }, h('ul', { class: 'msgs' }, d.warnings.map(w => h('li', { class: 'warn' }, w)))) : null,
       h('div', { class: 'pins-layout' },
         h('div', null, chipSvg(pins),
@@ -320,6 +322,57 @@
           h('td', null, p.an !== undefined ? h('select', { onclick: (e) => e.stopPropagation(), onchange: (e) => setPin(p, { mode: e.target.value }) }, h('option', { value: 'DIGITAL', selected: p.state.mode === 'DIGITAL' }, 'Num.'), h('option', { value: 'ANALOG', selected: p.state.mode === 'ANALOG' }, `AN${p.an}`)) : h('span', { class: 'muted' }, 'Num.')),
           h('td', null, ck(p, 'pu')), h('td', null, ck(p, 'od')), h('td', null, ck(p, 'cn')),
           h('td', null, p.functions.slice(0, 6).map(fn => h('span', { class: 'fn' + (p.active.some(a => a.f === fn) ? ' on' : '') }, fn)), p.functions.length > 6 ? h('span', { class: 'muted' }, ' …') : null))))),
+    ];
+  }
+
+
+  /* ------------------------------------------------------------ import du BSP (bouton « Import » de MHC) */
+  function bspBanner(bsp, always) {
+    if (!bsp || !bsp.configs || !bsp.configs.length) return always ? h('div', { class: 'muted' }, 'Aucune configuration de BSP trouvée (bsp/pic32mx_skes/*/*.mhc).') : null;
+    return bsp.configs.map(c => {
+      const st = c.status;
+      const todo = !st.imported;
+      if (!todo && !always && st.diffs === 0) return null;
+      return h('div', { class: 'card bspimp' + (todo ? ' todo' : '') },
+        h('div', { class: 'bsptxt' },
+          h('b', null, c.label),
+          h('div', { class: todo ? 'warn' : 'muted' }, todo
+            ? `Broches du BSP non importées : ${st.missingNames} nom(s) sur ${st.bspNames} manquant(s) (LED, boutons, LCD…).`
+            : st.diffs ? `Broches importées ; ${st.diffs} réglage(s) de broche diffèrent du BSP (modifiés dans ce projet).` : '✓ Broches identiques au BSP.')),
+        h('span', { class: 'spacer' }),
+        h('button', { class: todo ? '' : 'secondary', onclick: () => post({ type: 'bspImport', file: c.file, mode: 'pins' }), title: 'Remplace la configuration des broches (noms, direction, état initial, pull-up…) par celle du BSP' }, 'Importer les broches'),
+        h('button', { class: 'secondary', onclick: () => post({ type: 'bspImport', file: c.file, mode: 'all' }), title: 'Comme le bouton « Import » de MHC : toute la configuration par défaut de la carte (horloge, bits de config, drivers, broches)' }, 'Importer toute la configuration'));
+    });
+  }
+
+  /* ------------------------------------------------------------ compilateur XC32 */
+  const WARN_CHIPS = ['-Wextra', '-Wshadow', '-Wconversion', '-Wno-unused-parameter', '-std=gnu99'];
+  function compilerPage() {
+    const d = S.data, v = d.values;
+    const setC = (id, value) => post({ type: 'setCompiler', id, value });
+    const ctl = (o) => {
+      const key = 'xc:' + o.id, val = v[o.id] ?? '';
+      if (o.type === 'bool') return h('label', { class: 'switch', title: o.flag }, h('input', { type: 'checkbox', checked: val === 'true', 'data-key': key, onchange: (e) => setC(o.id, e.target.checked ? 'true' : 'false') }), h('span'));
+      if (o.type === 'enum') return h('select', { 'data-key': key, onchange: (e) => setC(o.id, e.target.value) }, o.choices.map(c => h('option', { value: c.v, selected: c.v === val || (!val && c.v === 'default') }, c.l)));
+      return h('input', { type: 'text', value: val, placeholder: o.placeholder || '', 'data-key': key, onchange: (e) => setC(o.id, e.target.value.trim()) });
+    };
+    const cats = [];
+    for (const o of d.options) { let c = cats.find(x => x.name === o.cat); if (!c) cats.push(c = { name: o.cat, opts: [] }); c.opts.push(o); }
+    const opt = v['C32/optimization-level'];
+    const extra = (v['C32/appendMe'] || '').split(/\s+/).filter(Boolean);
+    const chip = (w) => h('button', { class: 'chip' + (extra.includes(w) ? ' on' : ''), onclick: () => setC('C32/appendMe', (extra.includes(w) ? extra.filter(x => x !== w) : [...extra, w]).join(' ')) }, w);
+    return [
+      h('h1', null, 'Compilateur XC32'),
+      h('p', { class: 'lead' }, 'Les mêmes options que dans MPLAB X (Project Properties → xc32-gcc / xc32-ld). Elles sont enregistrées immédiatement dans ', h('span', { class: 'mono' }, d.where),
+        d.target === 'mplab' ? ' : MPLAB X utilise donc les mêmes réglages.' : '.', ' Les fichiers concernés sont recompilés automatiquement à la prochaine compilation.'),
+      /-O[23s]/.test(opt || '') ? h('div', { class: 'card', style: 'margin-bottom:12px' }, h('ul', { class: 'msgs' }, h('li', { class: 'warn' }, `${opt} : selon la version de XC32 et la licence installée, ce niveau peut être réservé à la version PRO. Si c’est le cas, le compilateur l’indique par un avertissement et compile avec un niveau inférieur. Le débogage pas à pas est moins fidèle à partir de -O1.`))) : null,
+      cats.map(c => [h('h2', null, c.name), h('div', { class: 'card' }, c.opts.map(o => h('div', { class: 'row' + ((v[o.id] ?? '') === (d.defaults[o.id] ?? '') ? ' default' : '') },
+        h('div', { class: 'lbl' }, h('span', null, o.label, o.help ? h('span', { class: 'help', title: o.help }, ' ⓘ') : null), h('span', { class: 'name' }, `${o.section} · ${o.key}${o.flag ? '  (' + o.flag + ')' : ''}`)),
+        h('div', { class: 'ctl' }, ctl(o)))),
+        c.name === 'Avertissements' ? h('div', { class: 'row' }, h('div', { class: 'lbl' }, h('span', null, 'Avertissements GCC supplémentaires'), h('span', { class: 'name' }, 'ajoutés aux options supplémentaires de xc32-gcc')), h('div', { class: 'ctl chips' }, WARN_CHIPS.map(chip))) : null)]),
+      h('h2', null, 'Lignes de commande'),
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Compilation :'), h('pre', { class: 'cmd' }, d.preview.cc), h('div', { class: 'muted' }, 'Édition de liens :'), h('pre', { class: 'cmd' }, d.preview.ld)),
+      h('p', null, h('button', { class: 'secondary', onclick: () => post({ type: 'resetCompiler' }) }, 'Valeurs par défaut')),
     ];
   }
 
@@ -420,6 +473,7 @@
     return [
       h('h1', null, pg.title),
       h('p', { class: 'lead' }, INTRO[S.page] || ''),
+      S.page === 'bsp' ? bspBanner(S.data.bsp, true) : null,
       S.page === 'all' || S.page === 'sys' ? h('div', { class: 'toolbar' }, search, h('button', { class: 'secondary small', onclick: () => { searchText = search.value; post({ type: 'filter', text: searchText }); } }, 'Rechercher')) : null,
       nodes.length ? renderNodes(nodes, 0) : h('div', { class: 'empty' }, 'Aucun réglage disponible.'),
     ];

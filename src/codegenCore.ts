@@ -161,3 +161,60 @@ export function getGenCache(project: Pic32Project): GenCache {
 }
 
 
+
+/* ---------------------------------------------------------------- import de la configuration du BSP (bouton « Import » de MHC) */
+export interface BspConfigFile { file: string; label: string }
+
+/** Configurations proposées par le BSP de l'école (bsp/pic32mx_skes/<dossier>/*.mhc + fichier .name). */
+export function bspConfigs(project: Pic32Project): BspConfigFile[] {
+  const base = `${project.harmonyRoot}/bsp/pic32mx_skes`;
+  const out: BspConfigFile[] = [];
+  let dirs: string[] = [];
+  try { dirs = fs.readdirSync(base, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name); } catch { return out; }
+  for (const d of dirs) {
+    let files: string[] = [];
+    try { files = fs.readdirSync(`${base}/${d}`).filter(f => /\.mhc$/i.test(f)); } catch { continue; }
+    for (const f of files) {
+      const file = `${base}/${d}/${f}`;
+      const label = (readText(file.replace(/\.mhc$/i, '.name')) || '').trim() || `${d}/${f}`;
+      out.push({ file, label });
+    }
+  }
+  return out;
+}
+
+const PIN_SYM = /^BSP_PIN_\d+_/;
+/** Valeurs qu'apporterait l'import : seulement les broches, ou toute la configuration (sauf le nom de l'application). */
+function importValues(cfg: LoadedConfig, file: string, mode: 'pins' | 'all'): Map<string, string> {
+  const src = parseMhc(readText(file) || '').values;
+  const vals = new Map<string, string>();
+  for (const [k, v] of src) {
+    if (mode === 'pins' && !PIN_SYM.test(k)) continue;
+    if (/^APP_/.test(k)) continue;                // garde les noms/instances d'application du projet
+    vals.set(k, v);
+  }
+  if (mode === 'pins') for (const k of cfg.model.user.keys()) if (PIN_SYM.test(k) && !vals.has(k)) vals.set(k, '');
+  return vals;
+}
+
+/** Nombre de réglages qui changeraient, et noms de broches du BSP absents du projet. */
+export function bspImportStatus(cfg: LoadedConfig, file: string) {
+  const vals = importValues(cfg, file, 'pins');
+  let diffs = 0, missingNames = 0, bspNames = 0;
+  for (const [k, v] of vals) {
+    const cur = cfg.model.get(k) ?? '';
+    if (cur !== v) diffs++;
+    if (/_FUNCTION_NAME$/.test(k) && v) { bspNames++; if (cur !== v) missingNames++; }
+  }
+  return { diffs, missingNames, bspNames, imported: missingNames === 0 };
+}
+
+/** Applique l'import (dans le modèle en mémoire : à enregistrer avec « Générer le code », annulable avec « Annuler »). */
+export function importBsp(cfg: LoadedConfig, file: string, mode: 'pins' | 'all'): number {
+  const vals = importValues(cfg, file, mode);
+  const todo = [...vals].filter(([k, v]) => (cfg.model.get(k) ?? '') !== v);
+  for (const [k, v] of todo) cfg.model.user.set(k, v);
+  cfg.model.ev.invalidate();
+  applyDerived(cfg);
+  return todo.length;
+}

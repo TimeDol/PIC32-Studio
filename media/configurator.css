@@ -125,3 +125,12 @@ svg.chip .pin:hover rect { filter: brightness(1.3); }
 .empty { color: var(--muted); padding: 30px 0; text-align: center; }
 .changes td:nth-child(2), .changes td:nth-child(3) { font-family: var(--mono); font-size: 12px; }
 .kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; }
+
+.bspimp { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.bspimp.todo { border-left: 3px solid var(--vscode-editorWarning-foreground, #cca700); }
+.bspimp .bsptxt { display: flex; flex-direction: column; gap: 2px; }
+.bspimp .spacer { flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+button.chip { background: transparent; color: var(--vscode-foreground); border: 1px solid var(--border); padding: 2px 8px; font-family: var(--vscode-editor-font-family); font-size: 12px; }
+button.chip.on { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: transparent; }
+pre.cmd { white-space: pre-wrap; word-break: break-all; font-size: 11px; margin: 4px 0 10px; padding: 6px; background: var(--vscode-textCodeBlock-background, rgba(127,127,127,.1)); border-radius: 3px; }
