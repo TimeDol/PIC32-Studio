@@ -6,19 +6,14 @@ Extension VS Code qui remplace MPLAB X + Harmony (MHC) pour les TP de **PIC32MX7
 ## Ce que fait l'extension
 
 - **Configurateur graphique** (équivalent de MHC) : horloge, broches (schéma du boîtier TQFP-100), timers, Output Compare/PWM, Input Capture, ADC, UART, SPI, I2C, interruptions, bits de configuration, BSP, et tous les réglages Harmony (avec recherche).
-  - Calculateur de timer : vous donnez une fréquence ou une période, il choisit le prescaler et la période.
-  - Calcul du rapport cyclique et de la fréquence PWM pour chaque Output Compare.
-  - Vérifications : PLL hors plage, SYSCLK > 80 MHz, broche utilisée par deux périphériques, entrée de périphérique configurée en sortie…
-- **Génération du code identique à MHC.** Le générateur lit directement les fichiers de MPLAB Harmony v2.06 (`.hconfig` et templates FreeMarker). 
+périphérique configurée en sortie…
 - **Votre code est protégé** :
   - `app.c`, `app.h` et `main.c` ne sont jamais écrasés.
   - Le code ajouté dans les fonctions d'interruption (`system_interrupt.c`) est conservé : une fusion à trois voies, comme avec git, est faite à chaque génération.
   - Avant d'être remplacé, chaque fichier est copié dans `firmware/.pic32studio/backups/<date>/`. Aucun fichier n'est supprimé sans sauvegarde.
-- **Le BSP ** (`bsp/pic32mx_skes` : `bsp.c`, `Mc32DriverLcd.c`, `Mc32Delays.c`…) est utilisé directement depuis le dossier Harmony. Il n'y a plus de BSP qui « disparaît ».
+- **Le BSP ** (`bsp/pic32mx_skes` : `bsp.c`, `Mc32DriverLcd.c`, `Mc32Delays.c`…) est utilisé directement depuis le dossier Harmony. Il n'y a plus de BSP qui « disparaît » OUIIIIII !!!!!.
 - **Compilation XC32 incrémentale et parallèle**, avec les mêmes options que le Makefile de MPLAB X. Les erreurs apparaissent dans l'onglet « Problèmes » et sont soulignées dans le code. L'occupation de la Flash et de la RAM s'affiche dans la barre d'état.
 - **Programmation de la carte** avec MPLAB IPE en ligne de commande (`ipecmd`). Programmateurs gérés : PICkit 3/4/5, ICD 3/4/5, Snap, Real ICE, PKOB.
-- **IntelliSense** configuré automatiquement : chemins XC32, Harmony, BSP et DFP.
-- **Projet MPLAB X tenu à jour** : les nouveaux fichiers de drivers sont ajoutés à `nbproject/configurations.xml`, pour pouvoir encore déboguer pas à pas dans MPLAB X.
 
 ## Installation
 
@@ -26,14 +21,18 @@ Extension VS Code qui remplace MPLAB X + Harmony (MHC) pour les TP de **PIC32MX7
    - MPLAB Harmony v2.06 dans `C:\microchip\harmony\v2_06`, avec le BSP de l'école ;
    - XC32 (v2.50) ;
    - MPLAB X (pour `ipecmd`, les packs DFP et Java). MPLAB X n'a pas besoin d'être lancé.
-2. Dans VS Code : **Extensions → … → Installer depuis un VSIX…** et choisissez `pic32-studio-1.0.0.vsix`.
+2. Dans VS Code : **Extensions → … → Installer depuis un VSIX…** et choisissez `pic32-studio-1.X.X.vsix`.
 3. Installez aussi l'extension **C/C++** de Microsoft (pour l'autocomplétion).
 
 ## Utilisation
 
-1. **Fichier → Ouvrir un dossier…** et ouvrez le dossier d'un TP, par exemple `C:\microchip\harmony\v2_06\apps\MINF\TP\TP1_TimerPwm`.
+1. **Fichier → Ouvrir un dossier…** et ouvrez le dossier d'un projet, par exemple `C:\microchip\harmony\v2_06\apps\MINF\TP\TP1_TimerPwm`.
 2. L'icône « PIC32 Studio » apparaît dans la barre latérale. La barre d'état affiche le projet, **Compiler** et **Programmer**.
 3. Acceptez le réglage d'encodage **Windows-1252** quand il est proposé. Les fichiers du cours contiennent des accents en Windows-1252 et seraient abîmés en UTF-8.
+
+### IMPORTANT !!
+Fermer MPLAB X si vous programmez la carte avec VSCode. Sinon les deux IDE vont se battre pour utiliser la sonde SNAP !!
+
 
 | Action | Raccourci / commande |
 |---|---|
@@ -51,11 +50,6 @@ Extension VS Code qui remplace MPLAB X + Harmony (MHC) pour les TP de **PIC32MX7
 ### Options du compilateur XC32
 
 La page **Compilateur XC32** reprend les options de MPLAB X (*Project Properties → xc32-gcc / xc32-ld*) : niveau d'optimisation (0, -O1, -O2, -O3, -Os), avertissements (-Wall, -Werror, -pedantic, et des options GCC supplémentaires comme -Wextra), informations de débogage, sections par fonction, MIPS16, LTO, macros, tas et pile, options de l'éditeur de liens.
-
-- Si le projet a un projet MPLAB X (`Nom.X`), les options sont lues et écrites **directement dans `nbproject/configurations.xml`**, avec les mêmes clés que MPLAB X. Un réglage changé dans VS Code est donc visible dans MPLAB X, et inversement. Fermez le projet dans MPLAB X avant de changer les options dans VS Code, sinon MPLAB X peut réécrire l'ancien fichier.
-- Sans projet MPLAB X, elles sont enregistrées dans `.pic32studio/project.json`. « Créer le projet MPLAB X » les recopie ensuite dans le nouveau projet.
-- Un changement d'option recompile automatiquement les fichiers concernés.
-- Selon la version et la licence de XC32, -O2/-O3/-Os peuvent être réservés à la version PRO : le compilateur l'indique par un avertissement.
 
 ### Importer les broches du BSP
 
