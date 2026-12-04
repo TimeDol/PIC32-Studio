@@ -33,6 +33,34 @@ périphérique configurée en sortie…
 ### IMPORTANT !!
 Fermer MPLAB X si vous programmez la carte avec VSCode. Sinon les deux IDE vont se battre pour utiliser la sonde SNAP !!
 
+### Simulateur (sans carte) "new !!!"
+
+  
+
+**Ctrl+F5** ou « PIC32 : Simuler le programme (sans carte) » compile le projet puis l'exécute dans un PIC32MX795F512L simulé, avec la carte ETML-ES autour :
+
+  
+
+-  **Processeur** : cœur MIPS M4K complet (MIPS32r2 et MIPS16e), interruptions multi-vecteurs avec priorités et registres fantômes, exceptions. C'est le vrai fichier `.elf` produit par XC32 qui s'exécute (démarrage XC32, Harmony, votre code), à 80 MHz simulés.
+
+-  **Carte** : afficheur LCD 4×20, 8 LED, boutons OK / ESC / + / −, encodeur PEC12 (rotation et poussoir), clavier 4×4, potentiomètres AN0/AN1 (et AN2…AN15), DAC LTC2604 et capteur LM70 (SPI), capteur LM92 et horloge MCP79411 (I2C), pont en H (sens et rapport cyclique des moteurs). Les broches sont reconnues par leur nom dans la configuration du BSP.
+
+-  **Périphériques simulés** : horloges (bits de configuration et OSCCON), ports et Change Notice, INT0…INT4, core timer, Timers 1 à 5 (16 et 32 bits), Output Compare / PWM, ADC 10 bits (balayage, tampons, déclenchement automatique ou Timer3), UART 1 à 6, SPI 1 à 4, I2C 1 à 5 (maître), chien de garde, reset logiciel.
+
+-  **Onglets** : *Variables* (variables globales et statiques, structures et tableaux dépliables, valeurs modifiables par double-clic, changements surlignés) ; *Périphériques* (état lisible de chaque périphérique, et ses registres bit par bit) ; *Interruptions* (priorités, drapeaux, nombre d'appels, routine) ; *UART / SPI / I2C* (terminal de l'UART avec envoi de texte ou d'octets, journal des échanges SPI et I2C, réponses SPI programmables) ; *Messages* (exceptions, points d'arrêt sur une fonction).
+
+- Quand la simulation s'arrête (pause, point d'arrêt, exception), la ligne courante est affichée dans l'éditeur.
+
+- « PIC32 : Simuler un fichier .elf » simule un programme compilé par MPLAB X (`dist/default/debug/*.elf`).
+
+  
+
+Le simulateur lit la description du microcontrôleur dans le pack `PIC32MX_DFP` installé avec MPLAB X (aucune donnée Microchip n'est copiée dans l'extension).
+
+  
+
+Limites : une instruction = un cycle (pas d'attente de la flash) ; USB, Ethernet, CAN, DMA, PMP, RTCC et Input Capture ne sont pas simulés (leurs registres existent mais ne font rien) ; les variables locales non `static` ne sont pas affichées (elles n'ont pas d'adresse fixe) ; selon la puissance du PC, la simulation peut être un peu plus lente que le temps réel (le temps simulé reste exact).
+
 
 | Action | Raccourci / commande |
 |---|---|
